@@ -44,9 +44,10 @@ export function parseFeed(body: string, f: Feed): RawItem[] {
   });
 }
 
-async function pull(f: Feed, etag: string | null) {
+async function pull(f: Feed, etag: string | null, again = false): Promise<{ items: RawItem[]; etag: string | null }> {
   const r = await fetch(f.url, { headers: { 'user-agent': UA, accept: 'application/rss+xml, application/xml, application/json;q=0.9, */*;q=0.5', ...(etag ? { 'if-none-match': etag } : {}) }, signal: AbortSignal.timeout(20_000) });
   if (r.status === 304) return { items: [] as RawItem[], etag };
+  if (r.status === 429 && f.method === 'gdelt' && !again) { await new Promise((k) => setTimeout(k, 7000)); return pull(f, etag, true); }
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
   const body = await r.text(); if (body.length > MAX_BYTES) throw new Error('Feed is larger than the size limit');
   if (f.method === 'rss' && !/<(rss|feed)[\s>]/i.test(body.slice(0, 2000))) throw new Error('Response is not a feed');
@@ -123,7 +124,7 @@ export async function process1(item: RawItem, x: Extraction, banks: Bank[], all:
       return 'update';
     }
     // A new incident needs one or two named institutions and either stated malice, data exposure or a named-service outage.
-    const creates = specific && x.banks.length <= 2 && (x.malicious || x.category === 'data_breach' || (x.topic === 'outage' && x.services.length > 0));
+    const creates = specific && x.banks.length <= 2 && (x.malicious || x.topic === 'incident' || x.category === 'data_breach' || (x.topic === 'outage' && x.services.length > 0));
     if (!creates) return 'article';
     const bank = banks.find((b) => b.id === x.banks[0])!; const now = new Date().toISOString();
     const inc: Incident = {

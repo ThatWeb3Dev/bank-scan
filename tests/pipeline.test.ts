@@ -20,6 +20,13 @@ test('an outage is never labelled an attack by the rules', () => {
   const x = rules(item('UPI down: users report outage, NPCI cites technical issue'), BANKS);
   assert.equal(x.category, 'outage'); assert.equal(x.malicious, false); assert.notEqual(severityFrom(x), 'critical');
 });
+test('a disclosed cyber incident becomes a record without claiming an attack', () => {
+  const a = item('Axis Bank says it detected cybersecurity incident but no impact on operations'), x = rules(a, BANKS);
+  assert.deepEqual(x.banks, ['axis']); assert.equal(x.topic, 'incident'); assert.equal(x.malicious, false); assert.equal(x.institution_confirms, true); assert.equal(matchIncident(x, a, INCIDENTS), null);
+  const y = rules(item('Saraswat Bank temporarily suspends digital services after cyber incident'), BANKS);
+  assert.deepEqual(y.banks, ['saraswat']); assert.equal(y.topic, 'incident'); assert.deepEqual(y.services, ['Digital banking']); assert.equal(y.institution_confirms, false);
+  assert.notEqual(rules(item('Banks seek to expand cyber insurance as AI risks mount'), BANKS).topic, 'incident');
+});
 test('prefilter drops market noise and foreign banks', () => {
   assert.equal(prefilter(item('HDFC Bank share price jumps 3%'), BANKS), false);
   assert.equal(prefilter(item('Hackers breach bank in Brazil'), BANKS), false);

@@ -42,14 +42,17 @@ export function rules(i: RawItem, banks: Bank[]): Extraction {
   const loss = t.match(/(?:₹|rs\.?|inr)\s?([\d,]+(?:\.\d+)?)\s?-?\s?crore/i);
   const recs = t.match(/([\d,.]+)\s?(lakh|crore|million|thousand)?\s+(?:customer |user |card )?(?:records|customers|cards|accounts)/i);
   const mult: Record<string, number> = { lakh: 1e5, crore: 1e7, million: 1e6, thousand: 1e3 };
+  // "Cyber incident" is a security event, but the words alone do not establish an attack, so malicious stays false.
+  const declared = has(/\bcyber ?-?(security)? ?incident\b/i) && !has(/\b(drill|exercise|mock|insurance|policy)\b/i);
+  const own = banks.filter((b) => ids.includes(b.id)).flatMap((b) => [b.name, ...(b.aliases ?? [])]).some((n) => i.title.toLowerCase().match(new RegExp(`${n.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} (says|said|discloses?|disclosed|confirms?|confirmed|detects?|detected|reports|reported)\\b`)));
   const single = ids.length > 0 && ids.length <= 2;
-  const topic = category === 'outage' ? 'outage' : single && (malicious || category === 'data_breach') && !REG.test(i.title) ? 'incident' : REG.test(t) ? 'regulator' : 'analysis';
+  const topic = category === 'outage' ? 'outage' : single && (malicious || declared || category === 'data_breach') && !REG.test(i.title) ? 'incident' : REG.test(t) ? 'regulator' : 'analysis';
   return {
     relevant: true, topic, banks: ids, category, malicious, occurred: null, title: i.title.slice(0, 160), summary: i.text.slice(0, 400) || i.title, impact: '',
-    services: [['UPI', /\bupi\b/i], ['Internet banking', /net ?banking|internet banking/i], ['Mobile banking', /mobile (banking|app)/i], ['ATM', /\batms?\b/i], ['IMPS', /\bimps\b/i]].filter(([, r]) => has(r as RegExp)).map(([n]) => n as string),
+    services: [['UPI', /\bupi\b/i], ['Digital banking', /digital (banking )?services/i], ['Internet banking', /net ?banking|internet banking/i], ['Mobile banking', /mobile (banking|app)/i], ['ATM', /\batms?\b/i], ['IMPS', /\bimps\b/i]].filter(([, r]) => has(r as RegExp)).map(([n]) => n as string),
     records: recs ? num(recs[1]) * (mult[recs[2]?.toLowerCase()] ?? 1) : null, loss_crore: loss && category === 'unauthorised_transfer' ? num(loss[1]) : null,
     status: has(/\brestored|resumed|back online\b/i) ? 'resolved' : has(/arrest|frozen|recovered/i) ? 'contained' : 'new',
-    institution_confirms: i.sourceId === 'nse', institution_denies: has(/\b(den(y|ies|ied)|no evidence of|refut(es|ed)|dismiss(es|ed))\b/i), statement: null, engine: 'rules',
+    institution_confirms: i.sourceId === 'nse' || own, institution_denies: has(/\b(den(y|ies|ied)|no evidence of|refut(es|ed)|dismiss(es|ed))\b/i), statement: null, engine: 'rules',
   };
 }
 

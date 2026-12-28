@@ -12,6 +12,7 @@ const F = (id: string, name: string, kind: SourceKind, url: string, reliability:
  * Only published feeds and open APIs. Article pages are never scraped: the pipeline works from
  * the headline and summary each publisher syndicates, and links back to the original.
  */
+// Business Standard and Moneycontrol answer automated reads with 403, so they stay off. GDELT still surfaces their stories.
 export const SOURCES: Feed[] = [
   F('rbi-press', 'RBI press releases', 'official', 'https://www.rbi.org.in/pressreleases_rss.xml', 1),
   F('rbi-notify', 'RBI notifications', 'official', 'https://www.rbi.org.in/notifications_rss.xml', 1),
@@ -19,11 +20,11 @@ export const SOURCES: Feed[] = [
   F('gdelt-attack', 'GDELT: attacks and breaches', 'aggregator', gdelt('(bank OR UPI OR NPCI) (cyberattack OR ransomware OR "data breach" OR "data leak" OR hacked) sourcecountry:IN sourcelang:english'), 0.6, 'gdelt'),
   F('gdelt-outage', 'GDELT: outages', 'aggregator', gdelt('(UPI OR "net banking" OR "mobile banking" OR ATM) (outage OR disruption OR "services down") sourcecountry:IN sourcelang:english'), 0.6, 'gdelt'),
   F('et', 'The Economic Times, banking', 'press', 'https://economictimes.indiatimes.com/industry/banking/finance/banking/rssfeeds/13358259.cms', 0.85),
-  F('bs', 'Business Standard, finance', 'press', 'https://www.business-standard.com/rss/finance-103.rss', 0.85),
+  F('bs', 'Business Standard, finance', 'press', 'https://www.business-standard.com/rss/finance-103.rss', 0.85, 'rss', false),
   F('mint', 'Mint, industry', 'press', 'https://www.livemint.com/rss/industry', 0.85),
   F('hindu', 'The Hindu, business', 'press', 'https://www.thehindu.com/business/feeder/default.rss', 0.9),
   F('ie', 'The Indian Express, business', 'press', 'https://indianexpress.com/section/business/feed/', 0.85),
-  F('mc', 'Moneycontrol, business', 'press', 'https://www.moneycontrol.com/rss/business.xml', 0.8),
+  F('mc', 'Moneycontrol, business', 'press', 'https://www.moneycontrol.com/rss/business.xml', 0.8, 'rss', false),
   F('medianama', 'MediaNama', 'trade', 'https://www.medianama.com/feed/', 0.8),
   F('bleeping', 'BleepingComputer', 'trade', 'https://www.bleepingcomputer.com/feed/', 0.8),
   F('thn', 'The Hacker News', 'trade', 'https://feeds.feedburner.com/TheHackersNews', 0.7),
