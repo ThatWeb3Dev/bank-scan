@@ -26,7 +26,7 @@ export function Feed({ c, big, fresh }: { c: Ctx; big?: boolean; fresh: Set<stri
   return <section className="feed" aria-label="Intelligence feed"><header><h2>Intelligence feed</h2><span className="mono">{c.s.incidents.length} records</span></header>
     <ol>{c.s.incidents.slice(0, big ? 40 : 30).map((i) => { const res = i.status === 'resolved', tag = res ? 'Resolved' : i.severity === 'critical' && i.verification === 'confirmed' ? 'Critical' : i.verification === 'disputed' ? 'Disputed' : 'Reported'; return <li key={i.id} className={fresh.has(i.id) ? 'new' : ''}><button onClick={() => c.open(i.id)} aria-current={c.selected === i.id || undefined}>
       <span className="f1"><Mark b={c.s.banks.find((b) => b.id === i.banks[0])} /><span className={`ftag ${res ? 'g' : tag === 'Critical' ? 'r' : tag === 'Disputed' ? 'y' : 'o'}`}>{tag}</span><span className="fc">{CATEGORY[i.category]}</span><time>{fmtShort(i.reported)}{i.reported.slice(0, 4) !== String(new Date(c.now).getFullYear()) && ` ${i.reported.slice(0, 4)}`}</time></span>
-      <strong>{names(i, c.s.banks, i.banks.length < 3)}: {i.title}</strong>
+      <strong>{i.title.toLowerCase().startsWith(names(i, c.s.banks, true).toLowerCase()) ? '' : `${names(i, c.s.banks, i.banks.length < 3)}: `}{i.title}</strong>
       <span className="f2"><span className="sevline"><i style={{ background: SEV_HEX[i.severity] }} />{SEVERITY[i.severity]}</span><Ver v={i.verification} /><span className="pub">{i.sources[0].publisher}</span></span><span className="read">Read full record</span></button></li>; })}</ol></section>;
 }
 
@@ -77,7 +77,7 @@ export default function App({ initial }: { initial?: Snapshot }) {
   useEffect(() => { const f = () => { if (!document.fullscreenElement) setCmd(false); }; const k = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.fullscreenElement) setCmd(false); }; document.addEventListener('fullscreenchange', f); addEventListener('keydown', k); return () => { document.removeEventListener('fullscreenchange', f); removeEventListener('keydown', k); }; }, []);
 
   const now = s?.mode === 'preview' ? Date.parse(s.generated) : tick; const ix = useMemo(() => (s ? threatIndex(s.incidents, now, dataAsOf(s)) : null), [s, now]);
-  if (boot === null || !s || !ix) return <><div className="load">{err || 'Loading records. The first visit after a quiet spell reads the live feeds and can take 15 seconds.'}{err && <button className="btn" onClick={() => void load()}>Try again</button>}</div>{boot && <Boot ready={!!s} done={() => { try { sessionStorage.setItem('bankscan:boot', '1'); } catch { /* fine */ } setBoot(false); }} />}</>;
+  if (boot === null || !s || !ix) return <><div className="load">{err || 'Loading records. The first visit after a quiet spell reads the live feeds and can take up to 30 seconds.'}{err && <button className="btn" onClick={() => void load()}>Try again</button>}</div>{boot && <Boot ready={!!s} done={() => { try { sessionStorage.setItem('bankscan:boot', '1'); } catch { /* fine */ } setBoot(false); }} />}</>;
   const c: Ctx = { s, now, ix, reduced, open, bank: (id) => { setSel(null); go('bank-' + id); }, go: nav, selected: sel, watched, watch }; const inc = s.incidents.find((i) => i.id === sel), pv = isPreview(), stale = !pv && (!s.last_sync || Date.now() - Date.parse(s.last_sync) > 36e5);
   const failing = s.sources.filter((x) => x.enabled && x.last_error).length;
   return <div className={`app r-${route}${cmd ? ' cmd' : ''}${reduced ? ' calm' : ''}${inc ? ' has-panel' : ''}`}>
