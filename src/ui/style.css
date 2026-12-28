@@ -10,7 +10,7 @@ h1{font:500 clamp(28px,3.4vw,42px)/1.05 var(--ui);font-stretch:88%;text-wrap:bal
 .scroll{overflow-x:auto}.good{color:var(--gr)}.bad{color:var(--or)}
 
 .app{height:100dvh;display:grid;grid-template-rows:auto auto minmax(0,1fr);overflow:hidden}.app>.top{grid-row:1}.app>.banner{grid-row:2}.app>main{grid-row:3;overflow:auto;scrollbar-color:var(--ln2) transparent}
-.load{min-height:100dvh;display:grid;place-content:center;gap:16px;text-align:center;color:var(--dim)}.banner{background:var(--wb);color:var(--wt);padding:6px 16px;font-size:14px}
+.load{padding:24px;min-height:100dvh;display:grid;place-content:center;gap:16px;text-align:center;color:var(--dim)}.banner{background:var(--wb);color:var(--wt);padding:6px 16px;font-size:14px}
 .top{display:flex;align-items:stretch;gap:18px;height:46px;padding:0 14px;border-bottom:1px solid var(--ln);background:var(--bg)}
 .wm{display:flex;align-items:center;gap:9px;text-decoration:none;color:var(--ink);flex:none}.wm b{font-weight:500;font-size:17px;font-stretch:90%}
 nav{display:flex;overflow-x:auto;scrollbar-width:none;flex:1}nav a{flex:none;display:flex;align-items:center;padding:0 10px;color:var(--dim);text-decoration:none;white-space:nowrap;font-size:15px;font-stretch:90%;border-bottom:2px solid transparent;border-top:2px solid transparent}nav a:hover{color:var(--ink)}nav a[aria-current]{color:var(--ink);border-bottom-color:var(--cy)}nav a:focus-visible{outline-offset:-3px}

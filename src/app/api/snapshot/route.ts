@@ -11,7 +11,7 @@ let cache: { at: number; body: Awaited<ReturnType<typeof snapshot>> } | null = n
 async function refreshIfDue() {
   const [r] = await (await db()).q('select max(started_at) as at from ingest_runs');
   if (r?.at && Date.now() - new Date(r.at).getTime() < env.minutes * 60_000) return;
-  await ingest(); cache = null;
+  await ingest(console.log, env.ephemeral ? 11_000 : undefined); cache = null;
 }
 export async function GET() {
   if (env.ephemeral) {

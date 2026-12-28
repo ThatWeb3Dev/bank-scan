@@ -44,10 +44,10 @@ export function parseFeed(body: string, f: Feed): RawItem[] {
   });
 }
 
-async function pull(f: Feed, etag: string | null, again = false): Promise<{ items: RawItem[]; etag: string | null }> {
-  const r = await fetch(f.url, { headers: { 'user-agent': UA, accept: 'application/rss+xml, application/xml, application/json;q=0.9, */*;q=0.5', ...(etag ? { 'if-none-match': etag } : {}) }, signal: AbortSignal.timeout(12_000) });
+async function pull(f: Feed, etag: string | null, until = Infinity, again = false): Promise<{ items: RawItem[]; etag: string | null }> {
+  const r = await fetch(f.url, { headers: { 'user-agent': UA, accept: 'application/rss+xml, application/xml, application/json;q=0.9, */*;q=0.5', ...(etag ? { 'if-none-match': etag } : {}) }, signal: AbortSignal.timeout(Math.max(1, Math.min(12_000, until - Date.now()))) });
   if (r.status === 304) return { items: [] as RawItem[], etag };
-  if (r.status === 429 && f.method === 'gdelt' && !again) { await new Promise((k) => setTimeout(k, 7000)); return pull(f, etag, true); }
+  if (r.status === 429 && f.method === 'gdelt' && !again && until - Date.now() > 12_000) { await new Promise((k) => setTimeout(k, 7000)); return pull(f, etag, until, true); }
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
   const body = await r.text(); if (body.length > MAX_BYTES) throw new Error('Feed is larger than the size limit');
   if (f.method === 'rss' && !/<(rss|feed)[\s>]/i.test(body.slice(0, 2000))) throw new Error('Response is not a feed');
@@ -146,14 +146,16 @@ export async function withLock<T>(name: string, seconds: number, f: () => Promis
   try { return await f(); } finally { await d.q('delete from locks where name=$1', [name]); }
 }
 
-export async function ingest(log: (s: string) => void = console.log) {
+/** maxWait limits the time spent on feeds, for hosts where a visitor is waiting on the run. */
+export async function ingest(log: (s: string) => void = console.log, maxWait = Infinity) {
+  const until = Date.now() + maxWait;
   return withLock('ingest', 280, async () => {
     const d = await db(); const [{ id: run }] = await d.q<{ id: number }>('insert into ingest_runs default values returning id');
     const meta = new Map((await d.q('select id, etag, last_success from sources')).map((r) => [r.id, r]));
     const feeds = SOURCES.filter((s) => s.enabled); const queue: RawItem[] = []; let ok = 0, bad = 0;
     const one = async (f: Feed) => {
       try {
-        const r = await pull(f, meta.get(f.id)?.etag ?? null); queue.push(...r.items); ok++;
+        const r = await pull(f, meta.get(f.id)?.etag ?? null, until); queue.push(...r.items); ok++;
         await d.q('update sources set last_attempt=now(), last_success=now(), last_error=null, etag=$2, items_seen=items_seen+$3 where id=$1', [f.id, r.etag, r.items.length]);
       } catch (e) {
         bad++; const m = (e as Error).cause ? `${(e as Error).message}: ${String(((e as Error).cause as Error).message ?? '')}` : (e as Error).message;
