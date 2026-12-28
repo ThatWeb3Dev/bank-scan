@@ -45,7 +45,7 @@ export function parseFeed(body: string, f: Feed): RawItem[] {
 }
 
 async function pull(f: Feed, etag: string | null, again = false): Promise<{ items: RawItem[]; etag: string | null }> {
-  const r = await fetch(f.url, { headers: { 'user-agent': UA, accept: 'application/rss+xml, application/xml, application/json;q=0.9, */*;q=0.5', ...(etag ? { 'if-none-match': etag } : {}) }, signal: AbortSignal.timeout(20_000) });
+  const r = await fetch(f.url, { headers: { 'user-agent': UA, accept: 'application/rss+xml, application/xml, application/json;q=0.9, */*;q=0.5', ...(etag ? { 'if-none-match': etag } : {}) }, signal: AbortSignal.timeout(12_000) });
   if (r.status === 304) return { items: [] as RawItem[], etag };
   if (r.status === 429 && f.method === 'gdelt' && !again) { await new Promise((k) => setTimeout(k, 7000)); return pull(f, etag, true); }
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
@@ -160,9 +160,9 @@ export async function ingest(log: (s: string) => void = console.log) {
         await d.q('update sources set last_attempt=now(), last_error=$2 where id=$1', [f.id, m.slice(0, 200)]); log(`[ingest] ${f.id}: ${m}`);
       }
     };
-    await Promise.all(feeds.filter((f) => f.method === 'rss').map(one));
-    // GDELT asks for no more than one request every five seconds.
-    for (const [n, f] of feeds.filter((x) => x.method === 'gdelt').entries()) { if (n) await new Promise((r) => setTimeout(r, 6000)); await one(f); }
+    // GDELT asks for no more than one request every five seconds, so its queries run in turn beside the RSS feeds.
+    const gdelt = async () => { for (const [n, f] of feeds.filter((x) => x.method === 'gdelt').entries()) { if (n) await new Promise((r) => setTimeout(r, 6000)); await one(f); } };
+    await Promise.all([gdelt(), ...feeds.filter((f) => f.method === 'rss').map(one)]);
 
     const snap = await snapshot(); const { banks, incidents } = snap;
     const known = new Set((await d.q<{ url: string }>('select url from articles')).map((r) => r.url)); const recent = snap.articles.slice(0, 400).map((a) => a.title); const seen = new Set<string>();

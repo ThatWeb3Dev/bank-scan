@@ -66,7 +66,7 @@ export default function App({ initial }: { initial?: Snapshot }) {
   }, []);
   useEffect(() => {
     const t = setInterval(() => setTick(Date.now()), 30_000); if (initial) return () => clearInterval(t); void load();
-    const es = new EventSource('/api/stream'); es.addEventListener('version', () => { setLink('live'); void load(); }); es.onopen = () => setLink('live'); es.onerror = () => setLink('retry'); return () => { es.close(); clearInterval(t); };
+    const es = new EventSource('/api/stream'); let seen = ''; es.addEventListener('version', (e) => { setLink('live'); if (seen && seen !== (e as MessageEvent).data) void load(); seen = (e as MessageEvent).data; }); es.onopen = () => setLink('live'); es.onerror = () => setLink('retry'); return () => { es.close(); clearInterval(t); };
   }, [initial, load]);
 
   useEffect(() => { const f = () => { const h = decodeURIComponent(location.hash.slice(1)); if (h.startsWith('incident-')) { setSel(h.slice(9)); return; } if (h.startsWith('bank-')) { setRoute('banks'); setBank(h.slice(5)); setSel(null); return; } setBank(null); setRoute(NAV.some(([k]) => k === h) ? h : 'overview'); setSel(null); document.querySelector('main')?.scrollTo(0, 0); }; f(); addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, []);
