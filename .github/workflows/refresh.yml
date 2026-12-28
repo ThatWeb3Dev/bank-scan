@@ -1,0 +1,22 @@
+# Optional. Visits already refresh the feeds; this keeps them fresh with no visitors and sends digests.
+# Runs only once the repository variable APP_URL is set. Also needs the secret CRON_SECRET.
+name: Refresh intelligence
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+    - cron: "33 2 * * *"
+    - cron: "43 2 * * 1"
+  workflow_dispatch:
+jobs:
+  call:
+    if: ${{ vars.APP_URL != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - env:
+          APP_URL: ${{ vars.APP_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          WHEN: ${{ github.event.schedule }}
+        run: |
+          job=ingest; [ "$WHEN" = "33 2 * * *" ] && job=daily; [ "$WHEN" = "43 2 * * 1" ] && job=weekly
+          curl --fail --silent --show-error --max-time 300 -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/cron?job=$job"
