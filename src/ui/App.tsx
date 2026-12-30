@@ -10,6 +10,7 @@ import { Alerts, Analyst, Banks, IndexPage, Incidents, Newsroom, RadarPage, Repo
 import { isPreview, store } from './client';
 import { alertTone, sound } from './audio';
 import { applyTheme } from './theme';
+import { LOGO } from './logo';
 
 const NAV = [['overview', 'Overview'], ['live-radar', 'Live Radar'], ['incidents', 'Incidents'], ['banks', 'Banks'], ['threat-index', 'Threat Index'], ['graph', 'Intelligence Graph'], ['newsroom', 'Newsroom'], ['analyst', 'AI Analyst'], ['reports', 'Reports'], ['alerts', 'Alerts'], ['preferences', 'Settings']] as const;
 const BOOT = ['Initialising intelligence engine', 'Connecting public data sources', 'Synchronising banking network', 'Loading cyber radar', 'Intelligence system online'];
@@ -19,7 +20,7 @@ function Clock() { const [t, set] = useState(''); useEffect(() => { const f = ()
 
 function Boot({ ready, done }: { ready: boolean; done: () => void }) {
   const [n, set] = useState(1); useEffect(() => { if (n < BOOT.length - 1 || (n === BOOT.length - 1 && ready)) { const t = setTimeout(() => set(n + 1), 360); return () => clearTimeout(t); } if (n === BOOT.length) { const t = setTimeout(done, 520); return () => clearTimeout(t); } }, [n, ready]);
-  return <div className="boot" onClick={done} role="status" aria-label="Starting"><div><p className="bootmark">Bank Scan</p>{BOOT.map((l, i) => <p key={l} className={i < n ? 'on' : ''}>{l.toUpperCase()}{i === BOOT.length - 1 ? '.' : '...'}</p>)}<button className="lk" onClick={done}>Skip</button></div></div>;
+  return <div className="boot" onClick={done} role="status" aria-label="Starting"><div><img className="bootlogo" src={LOGO} width={96} height={96} alt="" /><p className="bootmark">Bank Scan</p>{BOOT.map((l, i) => <p key={l} className={i < n ? 'on' : ''}>{l.toUpperCase()}{i === BOOT.length - 1 ? '.' : '...'}</p>)}<button className="lk" onClick={done}>Skip</button></div></div>;
 }
 
 export function Feed({ c, big, fresh }: { c: Ctx; big?: boolean; fresh: Set<string> }) {
@@ -82,7 +83,7 @@ export default function App({ initial }: { initial?: Snapshot }) {
   const failing = s.sources.filter((x) => x.enabled && x.last_error).length;
   return <div className={`app r-${route}${cmd ? ' cmd' : ''}${reduced ? ' calm' : ''}${inc ? ' has-panel' : ''}`}>
     {boot && <Boot ready done={() => { try { sessionStorage.setItem('bankscan:boot', '1'); } catch { /* fine */ } setBoot(false); }} />}
-    <header className="top"><a className="wm" href="#overview" aria-label="Bank Scan overview"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="none" stroke="var(--cy)" strokeWidth="1.8" /><circle cx="12" cy="12" r="5.5" fill="none" stroke="var(--cy)" strokeWidth="1.2" opacity=".6" /><path d="M12 12 19.4 4.6A10.5 10.5 0 0 1 22.5 12Z" fill="var(--cy)" /><path d="M8 13.5 10.2 15.7 8 17.9 5.8 15.7Z" fill="var(--frd)" /></svg><b>Bank Scan</b></a>
+    <header className="top"><a className="wm" href="#overview" aria-label="Bank Scan overview"><img src={LOGO} width={30} height={30} alt="" /><b>Bank Scan</b></a>
       {!cmd && <nav aria-label="Main">{NAV.map(([k, l]) => <a key={k} href={'#' + k} aria-current={route === k ? 'page' : undefined} onClick={() => setMetric(null)}>{l}</a>)}</nav>}{cmd && <p className="cmdt">India banking cyber intelligence</p>}
       <div className="sys"><button className={`fresh ${pv ? 'pv' : err || stale ? 'st' : 'ok'}`} onClick={() => { nav('newsroom'); setTimeout(() => document.getElementById('sources')?.scrollIntoView(), 80); }} title={pv ? 'Records reviewed 28 December 2026' : `Last synchronised: ${fmtStamp(s.last_sync)}`}><i />{pv ? 'Preview, 28 Dec 2026' : !s.last_sync ? (failing && failing === s.sources.filter((x) => x.enabled).length ? 'No feed reachable yet' : 'Waiting for first sync') : `${link === 'live' ? 'Synced' : 'Reconnecting, synced'} ${ago(s.last_sync, tick)}`}{failing > 0 && !pv && s.last_sync && `, ${failing} failing`}</button><Clock /><button className="ic" onClick={() => prefsSet({ ...prefs, theme: prefs.theme === 'light' ? 'dark' : 'light' })} aria-label={`Switch to ${prefs.theme === 'light' ? 'dark' : 'light'} mode`}>{prefs.theme === 'light' ? 'Dark' : 'Light'}</button><button className="ic" aria-pressed={prefs.sound} onClick={() => prefsSet({ ...prefs, sound: !prefs.sound })}>{prefs.sound ? 'Mute' : 'Sound'}</button><button className="ic" onClick={cmd ? leave : command}>{cmd ? 'Exit' : 'Command mode'}</button></div></header>
     {err && <p className="banner" role="alert">{err}</p>}
