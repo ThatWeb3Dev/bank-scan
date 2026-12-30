@@ -79,3 +79,7 @@ export function Pulse({ dates, now, days = 45, h = 44 }: { dates: string[]; now:
   return <div className="pulse" ref={ref}>{w > 0 && <svg width={w} height={h} role="img" aria-label={`Reports per day over ${days} days, peaking at ${m}`}><path d={d} fill="none" stroke="var(--fgr)" strokeWidth="1.5" strokeLinejoin="round" /><path className="beat" d={d} fill="none" stroke="var(--beat)" strokeWidth="1.8" pathLength={100} /></svg>}</div>;
 }
 export const names = (i: Incident, banks: Bank[], full = false) => i.banks.map((id) => { const b = banks.find((x) => x.id === id); return full ? b?.name : b?.short; }).filter(Boolean).join(', ');
+
+/** Twelve monthly counts; the current month is solid. */
+export const Spark = ({ v }: { v: number[] }) => { const m = Math.max(1, ...v); return <svg className="spark" viewBox={`0 0 ${v.length * 6} 20`} preserveAspectRatio="none" aria-hidden="true">{v.map((x, i) => <rect key={i} x={i * 6 + 0.75} width={4.5} y={20 - Math.max(1.5, (x / m) * 20)} height={Math.max(1.5, (x / m) * 20)} opacity={i === v.length - 1 ? 1 : x ? 0.5 : 0.22} />)}</svg>; };
+export const IndexBars = ({ ix }: { ix: IndexResult }) => <ul className="ixb">{ix.parts.map((p) => <li key={p.key}><span>{p.label}</span><i><b style={{ width: `${(p.points / p.max) * 100}%` }} /></i><em>{Math.round(p.points)}/{p.max}</em></li>)}</ul>;

@@ -87,16 +87,23 @@ export function Radar(p: RadarProps) {
 
     const layout = () => {
       const { w, h, d } = size.current, { c, k } = view.current, q = live.current, P = paint.c;
-      const fit = Math.min(w / 0.62, h / 0.655);
-      proj = q.globe ? geoOrthographic().rotate([-c[0], -c[1]]).scale(Math.min(w, h) * 0.46 * k).translate([w / 2, h / 2]).clipAngle(90) : geoMercator().center(c).scale(fit * k).translate([w / 2, h / 2]);
+      const fit = Math.min(w / 0.66, (h - 84) / 0.6);
+      proj = q.globe ? geoOrthographic().rotate([-c[0], -c[1]]).scale(Math.min(w, h) * 0.46 * k).translate([w / 2, h / 2 - 14]).clipAngle(90) : geoMercator().center(c).scale(fit * k).translate([w / 2, h / 2 + 6]);
       const path = geoPath(proj, bg); const line = (o: any, s: string, lw: number, dash: number[] = []) => { bg.beginPath(); path(o); bg.strokeStyle = s; bg.lineWidth = lw; bg.setLineDash(dash); bg.stroke(); bg.setLineDash([]); };
       bg.setTransform(d, 0, 0, d, 0, 0); bg.clearRect(0, 0, w, h);
       if (q.globe) { bg.beginPath(); path({ type: 'Sphere' } as any); bg.fillStyle = P.sea; bg.fill(); line(globeGrid, P.globeGrid, 0.6); bg.beginPath(); path(world as any); bg.fillStyle = P.continent; bg.fill(); line({ type: 'Sphere' }, P.rim, 1); }
       else line(grid, P.grid, 0.6);
       bg.beginPath(); path(outer as any); bg.fillStyle = P.land; bg.fill();
       line(inner, P.state, 0.7); line(outer, P.coast, 1.1);
+      if (!q.globe) for (const r of ringGeo) { bg.beginPath(); path(r); bg.fillStyle = `rgba(${P.beam},.028)`; bg.fill(); }
       ringGeo.forEach((r, i) => line(r, P.ring, 0.8, i % 2 ? [2, 5] : []));
       const o = proj(CENTRE)!; cx = o[0]; cy = o[1]; const e = proj([CENTRE[0], CENTRE[1] + (1600 / KM) * (180 / Math.PI)])!; R = Math.hypot(e[0] - cx, e[1] - cy);
+      if (!q.globe) { // compass bezel
+        bg.strokeStyle = P.ring; bg.lineWidth = 1; bg.beginPath(); bg.arc(cx, cy, R + 13, 0, 7); bg.stroke(); bg.strokeStyle = P.ringText; bg.beginPath();
+        for (let a = 0; a < 360; a += 3) { const u = ((a - 90) * Math.PI) / 180, l = a % 30 ? (a % 15 ? 4 : 7) : 12; bg.moveTo(cx + Math.cos(u) * R, cy + Math.sin(u) * R); bg.lineTo(cx + Math.cos(u) * (R + l), cy + Math.sin(u) * (R + l)); } bg.globalAlpha = 0.6; bg.stroke(); bg.globalAlpha = 1;
+        bg.font = '500 10px "Martian Mono", monospace'; bg.fillStyle = P.ringText; bg.textAlign = 'center'; bg.textBaseline = 'middle';
+        for (let a = 0; a < 360; a += 30) { const u = ((a - 90) * Math.PI) / 180, x = cx + Math.cos(u) * (R + 25), y = cy + Math.sin(u) * (R + 25); if (y > 58 && y < h - 48) bg.fillText(String(a).padStart(3, '0'), x, y); } bg.textBaseline = 'alphabetic';
+      }
       bg.font = '500 11px "Martian Mono", monospace'; bg.fillStyle = P.ringText; bg.textAlign = 'left';
       if (!q.globe) RINGS.forEach((r, n) => { const a = proj(ringGeo[n].coordinates[0].reduce((m, q) => (Math.abs(q[0] - CENTRE[0] + (q[1] - CENTRE[1])) < Math.abs(m[0] - CENTRE[0] + (m[1] - CENTRE[1])) && q[0] > CENTRE[0] ? q : m), [999, 999] as number[]) as [number, number]); if (a && a[0] < w - 60 && geoDistance(c, CENTRE) < 1.4) bg.fillText(`${r} km`, a[0] + 5, a[1] - 5); });
       bg.strokeStyle = P.centre; bg.lineWidth = 1; bg.beginPath(); bg.moveTo(cx - 6, cy); bg.lineTo(cx + 6, cy); bg.moveTo(cx, cy - 6); bg.lineTo(cx, cy + 6); bg.stroke();
@@ -196,7 +203,7 @@ export function Radar(p: RadarProps) {
   const zoom = (f: number) => top.current?.dispatchEvent(new CustomEvent('zoomby', { detail: f }));
   const short = (i: Incident) => i.banks.map((id) => p.banks.find((b) => b.id === id)?.short).join(', ');
   const place = (x: number, y: number) => ({ left: Math.max(8, Math.min(x + 18, size.current.w - 288)), top: Math.max(8, Math.min(y - 12, size.current.h - 130)) });
-  return <div className="radar" ref={box}>
+  return <div className="radar deep" ref={box}>
     <canvas ref={base} aria-hidden="true" />
     <canvas ref={top} className="hit" role="img" aria-label={`Map of India with ${p.incidents.filter((i) => ageDays(i, p.now) >= 0).length} reported incidents. The same records are listed in the feed and on the Incidents page.`} />
     <div className="r-regions" role="group" aria-label="Region">
