@@ -27,6 +27,12 @@ test('a disclosed cyber incident becomes a record without claiming an attack', (
   assert.deepEqual(y.banks, ['saraswat']); assert.equal(y.topic, 'incident'); assert.deepEqual(y.services, ['Digital banking']); assert.equal(y.institution_confirms, false);
   assert.notEqual(rules(item('Banks seek to expand cyber insurance as AI risks mount'), BANKS).topic, 'incident');
 });
+test('a promised restoration is not a resolution', () => {
+  const st = (t: string) => rules(item(t), BANKS).status;
+  assert.notEqual(st('Saraswat Bank’s digital banking services likely to be restored by December 28 evening after cyber incident'), 'resolved');
+  assert.notEqual(st('Saraswat Bank cyber incident: services yet to be restored'), 'resolved');
+  assert.equal(st('Saraswat Bank digital services restored after cyber incident'), 'resolved');
+});
 test('prefilter drops market noise and foreign banks', () => {
   assert.equal(prefilter(item('HDFC Bank share price jumps 3%'), BANKS), false);
   assert.equal(prefilter(item('Hackers breach bank in Brazil'), BANKS), false);

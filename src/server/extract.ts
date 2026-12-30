@@ -51,7 +51,7 @@ export function rules(i: RawItem, banks: Bank[]): Extraction {
     relevant: true, topic, banks: ids, category, malicious, occurred: null, title: i.title.slice(0, 160), summary: i.text.slice(0, 400) || i.title, impact: '',
     services: [['UPI', /\bupi\b/i], ['Digital banking', /digital (banking )?services/i], ['Internet banking', /net ?banking|internet banking/i], ['Mobile banking', /mobile (banking|app)/i], ['ATM', /\batms?\b/i], ['IMPS', /\bimps\b/i]].filter(([, r]) => has(r as RegExp)).map(([n]) => n as string),
     records: recs ? num(recs[1]) * (mult[recs[2]?.toLowerCase()] ?? 1) : null, loss_crore: loss && category === 'unauthorised_transfer' ? num(loss[1]) : null,
-    status: has(/\brestored|resumed|back online\b/i) ? 'resolved' : has(/arrest|frozen|recovered/i) ? 'contained' : 'new',
+    status: has(/\b(restored|resumed|back online)\b/i) && !has(/\b(likely|expected|hopes?|aims?|plans?|yet|will|to|not|partially|partly|until|when|once|by)\b[^.]{0,40}\b(restored|resumed|resume|back online)\b/i) ? 'resolved' : has(/arrest|frozen|recovered/i) ? 'contained' : 'new',
     institution_confirms: i.sourceId === 'nse' || own, institution_denies: has(/\b(den(y|ies|ied)|no evidence of|refut(es|ed)|dismiss(es|ed))\b/i), statement: null, engine: 'rules',
   };
 }
